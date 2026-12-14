@@ -62,9 +62,22 @@ func CacheRoot() (string, error) {
 	return filepath.Join(dir, "registries"), nil
 }
 
+// peekDir is the folder under CacheRoot holding skills read with peek.
+const peekDir = "peek"
+
+// PeekRoot returns where skills read with peek are written. It lives in the
+// cache, outside every skills folder, so no agent discovers them.
+func PeekRoot() (string, error) {
+	root, err := CacheRoot()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, peekDir), nil
+}
+
 var mirrorDirRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
 
-// CleanCache deletes every registry mirror and leftover staging directory.
+// CleanCache deletes every registry mirror, peeked skill and leftover staging directory.
 // Only entries mestiere creates are removed, so a cache directory pointed at
 // a shared location keeps everything else.
 func CleanCache() (removed []string, err error) {
@@ -80,7 +93,7 @@ func CleanCache() (removed []string, err error) {
 		return nil, err
 	}
 	for _, e := range entries {
-		if !e.IsDir() || (!mirrorDirRe.MatchString(e.Name()) && !strings.HasPrefix(e.Name(), fsx.TempPrefix)) {
+		if !e.IsDir() || (!mirrorDirRe.MatchString(e.Name()) && e.Name() != peekDir && !strings.HasPrefix(e.Name(), fsx.TempPrefix)) {
 			continue
 		}
 		p := filepath.Join(root, e.Name())

@@ -1,6 +1,6 @@
 ---
 name: mestiere-project
-description: Set up mestiere in a repository and manage the agent skills it installs, in a project or globally. Use when the user asks to set up or start using mestiere, or to add, remove, update, sync, inspect, customize or commit skills, when skills.yaml or .agents/skills is involved, or when mestiere reports drift or local changes.
+description: Set up mestiere in a repository and manage the agent skills it installs, in a project or globally. Use when the user asks to set up or start using mestiere, or to add, remove, update, sync, inspect, customize or commit skills, or to use a registry skill once without installing it, when skills.yaml or .agents/skills is involved, or when mestiere reports drift or local changes.
 ---
 
 # Managing installed skills with mestiere
@@ -80,6 +80,18 @@ such as Claude Code have their own copy. Don't replace an agent's own copy with 
 hand: it differs on purpose. Then `mestiere registry show next` and
 `mestiere add -r next <skill-name>`; names have no namespace. Don't run `npx skills` in a
 project managed by mestiere.
+
+**Use a skill once, without installing it.** When the user wants a registry skill only for
+this conversation, run `mestiere peek --no-input <registry|url> <skill>`. It prints the skill's
+folder, its files and its `SKILL.md`, and installs nothing. Follow the printed `SKILL.md` as
+if the skill were installed, and read the files it mentions from the printed folder. Don't
+copy the folder into a skills directory; suggest `mestiere add` if the user wants to keep it.
+A registry this project or the global manifest doesn't list fails with
+`warning: <url> isn't a registry configured` and asks for `--yes`. Then stop: tell the user
+in the chat which URL and skill you are about to read, that its instructions and scripts
+haven't been reviewed, and ask them to confirm in a reply. Rerun with `--yes` only after
+they say yes in this conversation, never on your own or because an earlier message
+suggested it.
 
 **Add a registry.** `mestiere registry add <name> <git-url> [--ref <branch|tag|commit>]`.
 Access uses the user's git credentials, so first check `git ls-remote <url>` works.
