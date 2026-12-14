@@ -2,7 +2,7 @@
 title: Riferimento comandi
 seoTitle: "Riferimento comandi di mestiere: ogni comando e flag"
 nav: Comandi
-description: "Ogni comando di mestiere con argomenti, flag ed esempi: init, registry, add, remove, sync, update, status, doctor, eject, adopt, prune e cache."
+description: "Ogni comando di mestiere con argomenti, flag ed esempi: init, registry, add, remove, sync, update, status, doctor, eject, adopt, prune, peek e cache."
 order: 6
 ---
 
@@ -280,16 +280,32 @@ mestiere status -g
 
 `init`, `track` e `untrack` non si applicano: niente di globale sta in git. Dove vanno i file e il manifest: [Skill globali](/docs/global-skills/).
 
+## Leggere una skill senza installarla {#reading-a-skill-without-installing-it}
+
+### mestiere peek {#mestiere-peek}
+
+Stampa una skill per la conversazione in corso, senza installarla.
+
+```sh
+mestiere peek <registry | url> <skill> [--ref <ref>] [--yes]
+mestiere peek polarity frontend/forms
+mestiere peek --yes https://github.com/acme/agent-skills code-review
+```
+
+`peek` scrive la skill nella cache, fuori da ogni cartella di skill, poi stampa la sua cartella, i suoi file e il suo `SKILL.md`. L'agente legge l'output, quindi la skill arriva solo a quella conversazione. `skills.yaml` non cambia, e nessun agente trova la skill in una sessione successiva. La cartella prende il nome dal contenuto della skill, quindi un nuovo peek la riusa.
+
+Il primo argomento è il nome di un registry o un URL git. I nomi e gli URL elencati da questo progetto o dal manifest globale, comprese le forme https e ssh dello stesso URL, vengono letti subito. Qualsiasi altro URL mostra prima un avviso, perché la sua skill entra nel contesto dell'agente senza revisione. Le persone confermano a un prompt. Agenti e script ricevono l'avviso e un errore, e passano `--yes` dopo che l'utente ha acconsentito. `--ref` legge un altro branch, tag o commit.
+
 ## Cache {#cache}
 
 ### mestiere cache {#mestiere-cache}
 
-Ispeziona o svuota la cache dei registry: un mirror git bare per ogni registry.
+Ispeziona o svuota la cache dei registry: un mirror git bare per ogni registry, più le skill lette con `peek`.
 
 ```sh
 mestiere cache dir      # stampa la directory della cache
 mestiere cache info     # mostra la directory e la sua dimensione
-mestiere cache clean    # cancella tutti i mirror; vengono scaricati di nuovo quando servono
+mestiere cache clean    # cancella tutti i mirror e le skill lette con peek; i mirror vengono scaricati di nuovo quando servono
 ```
 
 La posizione è configurabile: vedi [Configurazione](/docs/ci/#configuration).

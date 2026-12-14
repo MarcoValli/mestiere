@@ -2,7 +2,7 @@
 title: Command reference
 seoTitle: "mestiere command reference: every command and flag"
 nav: Commands
-description: "Every mestiere command with its arguments, flags and examples: init, registry, add, remove, sync, update, status, doctor, eject, adopt, prune and cache."
+description: "Every mestiere command with its arguments, flags and examples: init, registry, add, remove, sync, update, status, doctor, eject, adopt, prune, peek and cache."
 order: 6
 ---
 
@@ -280,16 +280,32 @@ mestiere status -g
 
 `init`, `track` and `untrack` don't apply: nothing global is in git. Where files and the manifest go: [Global skills](/docs/global-skills/).
 
+## Reading a skill without installing it
+
+### mestiere peek
+
+Print one skill for the current conversation, without installing it.
+
+```sh
+mestiere peek <registry | url> <skill> [--ref <ref>] [--yes]
+mestiere peek polarity frontend/forms
+mestiere peek --yes https://github.com/acme/agent-skills code-review
+```
+
+`peek` writes the skill to the cache, outside every skills folder, then prints its folder, its files and its `SKILL.md`. Your agent reads the output, so the skill reaches only that conversation. `skills.yaml` doesn't change, and no agent finds the skill in a later session. The folder is named after the skill's content, so peeking again reuses it.
+
+The first argument is a registry name or a git URL. Names and URLs that this project or the global manifest list, the https and ssh forms of a URL included, are read at once. Any other URL shows a warning first, because its skill goes into the agent's context unreviewed. People confirm at a prompt. Agents and scripts get the warning and an error, and pass `--yes` once the user agrees. `--ref` reads another branch, tag or commit.
+
 ## Cache
 
 ### mestiere cache
 
-Inspect or clear the registry cache: one bare git mirror per registry.
+Inspect or clear the registry cache: one bare git mirror per registry, plus the skills read with `peek`.
 
 ```sh
 mestiere cache dir      # print the cache directory
 mestiere cache info     # show the directory and its size
-mestiere cache clean    # delete all mirrors; they are re-fetched when needed
+mestiere cache clean    # delete all mirrors and peeked skills; mirrors are re-fetched when needed
 ```
 
 The location is configurable: see [Configuration](/docs/ci/#configuration).
