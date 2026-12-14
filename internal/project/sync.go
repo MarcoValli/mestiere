@@ -279,7 +279,7 @@ func (s *syncer) ensureHarness(a agents.Agent, m managed) {
 	case err != nil:
 		s.r.Problem("%s: %v", rel, err)
 	case info.Mode()&fs.ModeSymlink != 0:
-		if !s.isStoreLink(dst) && !isBroken(dst) && !s.opts.Force {
+		if !s.isStoreLink(dst) && !isBroken(dst) && !s.opts.Force && !s.linksToPublished(a.ID, dst, m) {
 			s.r.Problem("%s is a symlink to somewhere else; remove it or use --force", rel)
 			return
 		}
@@ -320,7 +320,7 @@ func (s *syncer) ensureOwnCopy(a agents.Agent, m managed) {
 	case err != nil:
 		s.r.Problem("%s: %v", rel, err)
 	case info.Mode()&fs.ModeSymlink != 0:
-		if s.isStoreLink(dst) || isBroken(dst) || s.opts.Force {
+		if s.isStoreLink(dst) || isBroken(dst) || s.opts.Force || s.linksToPublished(a.ID, dst, m) {
 			s.do(fmt.Sprintf("replace link %s with %s's copy", rel, a.Name), install)
 		} else {
 			s.r.Problem("%s is a symlink to somewhere else; remove it or use --force", rel)
@@ -638,6 +638,22 @@ func (s *syncer) isStoreLink(p string) bool {
 	}
 	store := s.p.canonicalDir() + string(filepath.Separator)
 	return strings.HasPrefix(filepath.Clean(target)+string(filepath.Separator), store) && filepath.Clean(target) != filepath.Clean(s.p.canonicalDir())
+}
+
+// linksToPublished reports whether the link at p leads, through any chain of
+// links, to a folder holding a published copy of m, such as another agent's
+// copy being adopted. Replacing such a link loses nothing: the folder it
+// reaches is left in place.
+func (s *syncer) linksToPublished(agent, p string, m managed) bool {
+	target, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return false
+	}
+	if info, err := os.Stat(target); err != nil || !info.IsDir() {
+		return false
+	}
+	st := s.classifyFor(agent, target, m)
+	return st == stateCurrent || st == statePublished
 }
 
 func readlink(p string) string {

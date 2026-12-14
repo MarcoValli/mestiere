@@ -139,6 +139,8 @@ func (p *Project) Adopt(args []string) (*Report, error) {
 		return nil, err
 	}
 	s := p.newSyncer(SyncOptions{DryRun: true}, &Report{}, desired)
+	var regs []string
+	specs := map[string][]string{}
 	for _, name := range args {
 		if _, ok := desired[name]; ok {
 			r.Warn("%s is already managed by mestiere", name)
@@ -152,7 +154,14 @@ func (p *Project) Adopt(args []string) (*Report, error) {
 		if !ok {
 			return r, fmt.Errorf("no configured registry publishes %s with this content; keep it as your own skill, or add the registry that publishes it", name)
 		}
-		ar, err := p.Add(reg, []string{spec.String()}, false)
+		if _, seen := specs[reg]; !seen {
+			regs = append(regs, reg)
+		}
+		specs[reg] = append(specs[reg], spec.String())
+	}
+	// One Add per registry, so each sync checks every link once.
+	for _, reg := range regs {
+		ar, err := p.Add(reg, specs[reg], false)
 		r.Merge(ar)
 		if err != nil {
 			return r, err

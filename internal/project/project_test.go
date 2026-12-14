@@ -1157,6 +1157,86 @@ func TestAdoptKeepsOtherUnmanagedCopies(t *testing.T) {
 	}
 }
 
+// An agent folder often links to another agent's copy instead of having its
+// own. Adopting the copy must relink both to the store, whichever comes first.
+func TestAdoptRelinksChainedLinks(t *testing.T) {
+	testutil.Isolate(t)
+	reg := testutil.NewRegistry(t)
+	reg.Remove("registry.yaml")
+	reg.Write("skills/tool-audit/SKILL.md", "---\nname: tool-audit\ndescription: Audit.\n---\n")
+	reg.Write("skills/tool-review/SKILL.md", "---\nname: tool-review\ndescription: Review.\n---\n")
+	reg.Commit("skills")
+
+	dir := filepath.Join(t.TempDir(), "project")
+	testutil.InitRepo(t, dir)
+	p, _, err := Init(dir, []string{"claude", "kiro"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.AddRegistry("tools", reg.Dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{t: t, reg: reg, dir: dir, p: p}
+	for name, pair := range map[string][2]string{"tool-audit": {".claude", ".kiro"}, "tool-review": {".kiro", ".claude"}} {
+		real, link := pair[0]+"/skills/"+name, pair[1]+"/skills/"+name
+		if err := fsx.CopyDir(filepath.Join(reg.Dir, "skills", name), f.path(real)); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(f.path(link)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join("..", "..", real), f.path(link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	requireClean(t, mustReport(t)(f.reopen().Adopt([]string{"tool-audit", "tool-review"})))
+	for _, name := range []string{"tool-audit", "tool-review"} {
+		for _, d := range []string{".claude", ".kiro"} {
+			if got, _ := os.Readlink(f.path(d + "/skills/" + name)); got != "../../.agents/skills/"+name {
+				t.Fatalf("%s/skills/%s links to %q", d, name, got)
+			}
+		}
+	}
+}
+
+// Adopting several skills syncs once, so a problem is reported once.
+func TestAdoptReportsProblemsOnce(t *testing.T) {
+	testutil.Isolate(t)
+	reg := testutil.NewRegistry(t)
+	reg.Remove("registry.yaml")
+	reg.Write("skills/tool-audit/SKILL.md", "---\nname: tool-audit\ndescription: Audit.\n---\n")
+	reg.Write("skills/tool-review/SKILL.md", "---\nname: tool-review\ndescription: Review.\n---\n")
+	reg.Commit("skills")
+
+	dir := filepath.Join(t.TempDir(), "project")
+	testutil.InitRepo(t, dir)
+	p, _, err := Init(dir, []string{"claude"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.AddRegistry("tools", reg.Dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{t: t, reg: reg, dir: dir, p: p}
+	for _, name := range []string{"tool-audit", "tool-review"} {
+		if err := fsx.CopyDir(filepath.Join(reg.Dir, "skills", name), f.path(".agents/skills/"+name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(f.path(".claude/skills"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(t.TempDir(), f.path(".claude/skills/tool-audit")); err != nil {
+		t.Fatal(err)
+	}
+
+	r, _ := f.reopen().Adopt([]string{"tool-audit", "tool-review"})
+	if r == nil || len(r.Problems) != 1 {
+		t.Fatalf("problems = %v", r)
+	}
+}
+
 func mustReport(t *testing.T) func(*Report, error) *Report {
 	return func(r *Report, err error) *Report {
 		t.Helper()
