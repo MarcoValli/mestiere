@@ -114,7 +114,7 @@ func (a *app) rootCmd() *cobra.Command {
 	root.AddCommand(
 		a.initCmd(), a.registryCmd(), a.scoped(a.addCmd()), a.scoped(a.removeCmd()), a.scoped(a.syncCmd()),
 		a.scoped(a.updateCmd()), a.scoped(a.outdatedCmd()), a.scoped(a.statusCmd()), a.trackCmd(), a.untrackCmd(),
-		a.scoped(a.ejectCmd()), a.scoped(a.adoptCmd()), a.scoped(a.pruneCmd()), a.scoped(a.doctorCmd()), a.cacheCmd(),
+		a.scoped(a.ejectCmd()), a.scoped(a.adoptCmd()), a.scoped(a.pruneCmd()), a.scoped(a.doctorCmd()), a.peekCmd(), a.cacheCmd(),
 	)
 	return root
 }

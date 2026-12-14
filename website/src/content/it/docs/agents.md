@@ -85,6 +85,8 @@ Senza prompt, mestiere imposta anche `GIT_TERMINAL_PROMPT=0` e, a meno che tu no
 
 Le shell degli agenti hanno spesso un terminale collegato, quindi le skill di mestiere dicono agli agenti di passare `--no-input` a ogni comando invece di affidarsi al riconoscimento automatico. Per gli agenti l'output è testo semplice, con le descrizioni intere in `registry show`. `status`, `registry show`, `outdated` e `doctor` stampano JSON con `--json`. Un nome scritto male fallisce con un suggerimento `did you mean …?` che l'agente può verificare prima di riprovare.
 
+Per usare una skill solo in una conversazione, l'agente esegue `mestiere peek` e ne legge l'output: non viene installato niente. Un registry non configurato fallisce con un avviso finché il comando non riceve `--yes`. La skill `mestiere-project` dice agli agenti di chiederti conferma in chat prima di passarlo. Vedi [mestiere peek](/docs/commands/#mestiere-peek).
+
 ## Insegna al tuo agente a usare mestiere {#teach-your-agent-to-use-mestiere}
 
 Il repository di mestiere è anche un registry. Contiene due skill che insegnano agli agenti di coding a usare mestiere nel modo corretto, anche per configurarlo in un nuovo repository:

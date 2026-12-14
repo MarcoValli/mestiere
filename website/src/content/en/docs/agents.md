@@ -85,6 +85,8 @@ Without prompts, mestiere also sets `GIT_TERMINAL_PROMPT=0` and, unless you conf
 
 Agent shells often have a terminal attached, so mestiere's own skills tell agents to pass `--no-input` on every command rather than rely on detection. Output for agents is plain text, with whole descriptions in `registry show`. `status`, `registry show`, `outdated` and `doctor` print JSON with `--json`. A mistyped name fails with a `did you mean …?` suggestion the agent can check before retrying.
 
+To use a skill for one conversation only, an agent runs `mestiere peek` and reads its output: nothing is installed. A registry that isn't configured fails with a warning until the command gets `--yes`. The `mestiere-project` skill tells agents to ask you in the chat before passing it. See [mestiere peek](/docs/commands/#mestiere-peek).
+
 ## Teach your agent to use mestiere
 
 The mestiere repository is also a registry. It ships two skills that teach coding agents to run mestiere correctly, including setting it up in a new repository:
